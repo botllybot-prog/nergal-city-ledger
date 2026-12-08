@@ -88,12 +88,14 @@ export function UnitsPanel({ data, root, now = Date.now() }: { data: ERPData; ro
     ...sectors.flatMap(s => [{ id: s.id, name: s.name, type: 'قطاع', icon: Building2, child: false, removable: false, parent: true, subCount: subCount(s) }, ...shown(s)]),
   ];
   const accountsOf = (unit: Unit) => data.accounts.filter(a => unit.id === REGISTRY ? a.kind === 'registry' : a.unit_id === unit.id);
+  const sectorIds = new Set(sectors.flatMap(sector => [sector.id, ...departments.filter(d => d.sector_id === sector.id).map(d => d.id)]));
+  const groups = root ? [{ label: 'الشعب', items: units }] : [{ label: 'الأقسام', items: units.filter(unit => !sectorIds.has(unit.id)) }, { label: 'القطاعات', items: units.filter(unit => sectorIds.has(unit.id)) }];
 
   return <section className="units-panel">
     <div className="section-heading"><div><h2>{root ? `شعب ${root.name}` : 'خلاصة عمل الأقسام والقطاعات'}</h2><p>{root ? 'أنشئ شعبك وحساب دخول لكل مسؤول شعبة، وتابع إنجازها' : 'نسبة إنجاز كل جهة ووقت معاملاتها وحسابات دخولها؛ ادخل إلى الصفحة لمعرفة موضع التأخير'}</p></div>
       <Button variant="outline" size="sm" onClick={() => ask({ mode: 'unit', parentId: root?.id ?? null, parentName: root ? `شعبة تابعة إلى ${root.name}` : 'قسم داخل المديرية بحساب دخول خاص' })}><Plus/>{root ? 'إضافة شعبة' : 'إضافة قسم في المديرية'}</Button></div>
     {units.length === 0 && <p className="empty-state">لا توجد شعب بعد. أضف شعبة لتنشئ حساب مسؤولها.</p>}
-    <ul className="units-list">{units.map(unit => { const accounts = accountsOf(unit); const stats = boxStats(unit.id, books, data.movements, now); return <li key={unit.id} className={unit.child ? 'is-child' : ''}>
+    {groups.filter(group => group.items.length > 0).map(group => <div key={group.label} className="mb-6"><h3 className="mb-3 text-sm font-semibold">{group.label}</h3><ul className="units-list" aria-label={group.label}>{group.items.map(unit => { const accounts = accountsOf(unit); const stats = boxStats(unit.id, books, data.movements, now); return <li key={unit.id} className={unit.child ? 'is-child' : ''}>
       <span className="unit-icon"><unit.icon/></span>
       <div className="unit-name"><strong>{unit.name}</strong><small>{unit.type}</small>{unit.subCount > 0 && <button type="button" className="unit-toggle" aria-expanded={opened.includes(unit.id)} aria-label={`${opened.includes(unit.id) ? 'إخفاء' : 'عرض'} شعب ${unit.name}`} onClick={() => setOpened(opened.includes(unit.id) ? opened.filter(id => id !== unit.id) : [...opened, unit.id])}>{unit.subCount} شعب<ChevronDown/></button>}</div>
       <div className="unit-stats" aria-label={`خلاصة ${unit.name}`}>
@@ -110,7 +112,7 @@ export function UnitsPanel({ data, root, now = Date.now() }: { data: ERPData; ro
         {unit.removable && <Button variant="outline" size="icon" aria-label={`حذف ${unit.name}`} title="حذف" onClick={() => ask({ mode: 'remove-unit', unit })}><Trash2/></Button>}
         <Button variant="ghost" size="sm" asChild><Link to="/unit/$unitId" params={{ unitId: unit.id }} aria-label={`دخول صفحة ${unit.name}`}>دخول<ChevronLeft/></Link></Button>
       </div>
-    </li>; })}</ul>
+    </li>; })}</ul></div>)}
     {dialogs}
   </section>;
 }
@@ -127,7 +129,7 @@ export function SidebarUnits({ data, canManage, onDemo, section, onSection, admi
     {removable && <button className="side-unit-remove" aria-label={`حذف ${unit.name}`} onClick={() => onDemo ? onDemo() : ask({ mode: 'remove-unit', unit })}><Trash2/></button>}
   </li>; };
   return <div className="side-units">
-    <p className="nav-caption">أقسام المديرية{(canManage || onDemo) && <button aria-label="إضافة قسم" title="إضافة قسم" onClick={() => onDemo ? onDemo() : ask({ mode: 'unit', parentId: null, parentName: 'قسم داخل المديرية بحساب دخول خاص' })}><Plus/></button>}</p>
+    <p className="nav-caption">أقسام الفرع{(canManage || onDemo) && <button aria-label="إضافة قسم" title="إضافة قسم" onClick={() => onDemo ? onDemo() : ask({ mode: 'unit', parentId: null, parentName: 'قسم داخل المديرية بحساب دخول خاص' })}><Plus/></button>}</p>
     {onSection && <div>
       <Button variant="ghost" className={`nav-item ${section === 'books' ? 'active' : ''}`} aria-expanded={section === 'books'} onClick={() => onSection('books')}><Inbox/><span>الشؤون الإدارية</span><ChevronLeft/></Button>
       {section === 'books' && <nav className="admin-subnav" aria-label="داخل الشؤون الإدارية">

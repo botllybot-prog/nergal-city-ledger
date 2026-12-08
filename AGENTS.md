@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
+- Display branch departments and sectors as separate groups over the existing typed ERP rows; this preserves mailbox routing, account management, and audit workflows.
 - External recipients use external_agencies, never municipal account rows; external_dispatch_save stores immutable document/signature/recipient snapshots for PDF download with html2canvas-pro and jsPDF, without changing internal routing or claiming actual delivery.
 - Registry circulation uses registry_refer_many for incoming official books and received memos; it creates authorized mailbox movements without copying documents or signatures, preserving recipient privacy and existing reply flows.
 - Dashboard department creation reuses the shared unit dialogs, and sector completion reuses boxStats; presentation changes must not introduce a separate creation or progress calculation flow.
