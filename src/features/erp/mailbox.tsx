@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Archive, Bell, Clock3, Percent, TriangleAlert, Building2, Check, ChevronLeft, Download, FilePlus2, FileText, Inbox, LayoutDashboard, Loader2, LogOut, Paperclip, PenLine, Reply, Save, Send, Stamp, Upload } from 'lucide-react';
+import { Archive, Bell, Clock3, Percent, TriangleAlert, Building2, Zap, Check, ChevronLeft, Download, FilePlus2, FileText, Inbox, LayoutDashboard, Loader2, LogOut, Paperclip, PenLine, Reply, Save, Send, Stamp, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
@@ -86,7 +86,7 @@ export function Mailbox({ data, box, openBook, compose = false }: { data: ERPDat
 
   return <div className="mail-shell" dir="rtl">
     <header className="mail-top">
-      <div className="mail-brand"><span className="municipal-mark"><Building2 strokeWidth={1.4}/><span>بلدية الموصل</span></span><div><small>{box === REGISTRY ? 'قسم الإدارية' : box === DIRECTOR ? 'إدارة البلدية' : units.find(u => u.id === box)?.kind === 'sector' ? 'صفحة القطاع' : 'صفحة القسم'}</small><h1>{name || 'صفحة غير موجودة'}</h1></div></div>
+      <div className="mail-brand"><span className="municipal-mark"><Zap strokeWidth={1.4}/><span>الكهرباء</span></span><div><small>{box === REGISTRY ? 'قسم الإدارية' : box === DIRECTOR ? 'إدارة الفرع' : units.find(u => u.id === box)?.kind === 'sector' ? 'صفحة القطاع' : 'صفحة القسم'}</small><h1>{name || 'صفحة غير موجودة'}</h1></div></div>
       <div className="mail-tools">
         {admin && <label className="mail-switch">الانتقال إلى<select aria-label="الانتقال إلى صفحة قسم أو قطاع" value={box} onChange={e => void navigate({ to: '/unit/$unitId', params: { unitId: e.target.value } })}><option value={DIRECTOR}>مكتب المدير</option><option value={REGISTRY}>الإدارية • الوارد والصادر</option>{units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
         <div className="mail-bell"><Button variant="outline" size="icon" aria-label={`إشعارات البريد${fresh.length ? `، ${fresh.length} جديد` : ''}`} aria-expanded={bell} onClick={() => setBell(!bell)}><Bell/>{fresh.length > 0 && <b>{fresh.length}</b>}</Button>
@@ -143,7 +143,7 @@ function Compose({ onDone }: { onDone: (id: string) => Promise<void> }) {
     toast.success('تم تسجيل الكتاب في الوارد'); await onDone(data);
   }}>
     <label className="field">موضوع الكتاب<input name="subject" required maxLength={200}/></label>
-    <label className="field">الجهة المرسلة<input name="source" required maxLength={150} defaultValue="وزارة الإعمار والإسكان والبلديات"/></label>
+    <label className="field">الجهة المرسلة<input name="source" required maxLength={150} defaultValue="وزارة الكهرباء"/></label>
     <div className="grid grid-cols-2 gap-4">
       <label className="field">عدد كتاب الجهة<input name="source_number" dir="ltr" maxLength={40}/></label>
       <label className="field">تاريخ كتاب الجهة<input name="source_date" type="date"/></label>
@@ -231,7 +231,7 @@ function Workspace({ book, data, admin, mine, now, refresh, onMemo }: { book: Re
   if (sign) return <>
     <DialogTitle className="text-right">{sign.title}</DialogTitle>
     <DialogDescription className="text-right">{sign.kind === 'margin' ? 'هامش المدير على الكتاب' : 'وقّع مباشرة على الشاشة.'}</DialogDescription>
-    <label className="field">اسم الموقّع وصفته<input value={signer} onChange={e => setSigner(e.target.value)} placeholder="مثال: مدير البلدية" maxLength={80}/></label>
+    <label className="field">اسم الموقّع وصفته<input value={signer} onChange={e => setSigner(e.target.value)} placeholder="مثال: مدير الفرع" maxLength={80}/></label>
     {sign.kind === 'margin' ? <MarginEditor key={sign.bookId} onSave={saveInk}/> : <SignatureCanvas key={sign.bookId} onSave={saveInk}/>}
     <Button variant="ghost" onClick={() => setSign(null)}>رجوع إلى الكتاب</Button>
   </>;

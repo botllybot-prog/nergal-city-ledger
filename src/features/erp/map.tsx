@@ -22,5 +22,5 @@ export default function FleetMap({ locations, vehicles = [] }: { locations: Loca
     if (locations.length) map.fitBounds(L.latLngBounds(locations.map(l => [l.latitude, l.longitude] as [number, number])), { maxZoom: 15, padding: [40, 40] });
     return () => { map.stop(); map.remove(); };
   }, [locations, vehicles]);
-  return <div ref={host} className="fleet-map" aria-label="خريطة مواقع الآليات في الموصل"/>;
+  return <div ref={host} className="fleet-map" aria-label="خريطة مواقع آليات الكهرباء في نينوى"/>;
 }

@@ -67,7 +67,7 @@ export function ExternalReferral({ book }: { book: RecordRow }) {
     {dispatch && snapshot.success && signatures.success && recipients.success && <>
       <Button variant="outline" disabled={busy} className="w-full" onClick={() => void download()}><Download/>تنزيل نسخة للتسليم</Button>
       <div ref={printable} dir="rtl" className="external-print-preview">
-        <div className="external-print-heading"><strong>صادر خارجي • بلدية الموصل</strong><span>العدد: {dispatch.out_number} • التاريخ: {dispatch.out_date}</span><span>إلى: {recipients.data.map(row => row.official_name || row.name).join('، ')}</span></div>
+        <div className="external-print-heading"><strong>صادر خارجي • فرع توزيع كهرباء أطراف نينوى</strong><span>العدد: {dispatch.out_number} • التاريخ: {dispatch.out_date}</span><span>إلى: {recipients.data.map(row => row.official_name || row.name).join('، ')}</span></div>
         <Paper book={snapshot.data} signatures={signatures.data} reply={Boolean(snapshot.data.payload['from_box'] || snapshot.data.payload['parent_id'])}/>
       </div>
     </>}

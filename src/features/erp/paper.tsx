@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, ChevronDown } from 'lucide-react';
+import { Zap, ChevronDown } from 'lucide-react';
 import { type RecordRow, type Signature, value } from './model';
 import { DIRECTOR, REGISTRY, displayUnitName, toggleAll, toggleTarget } from './mail-rules';
 
@@ -44,8 +44,8 @@ export function Paper({ book, signatures, reply = false, label }: { book: Record
   const signs = signatures.filter(s => s.kind === 'signature');
   return <article className="paper" aria-label={label ?? (reply ? 'الكتاب الجديد' : 'الكتاب الوارد')}>
     <header className="paper-head">
-      <div><strong>جمهورية العراق</strong><span>مديرية بلدية الموصل</span>{reply && <span>{value(book, 'source')}</span>}</div>
-      <Building2/>
+      <div><strong>جمهورية العراق</strong><span>فرع توزيع كهرباء أطراف نينوى</span>{reply && <span>{value(book, 'source')}</span>}</div>
+      <Zap/>
       <dl>{reply ? <>
         <div><dt>العدد</dt><dd dir="ltr">{value(book, 'reply_number')}</dd></div><div><dt>التاريخ</dt><dd dir="ltr">{value(book, 'reply_date')}</dd></div>
         {value(book, 'out_number') && <><div><dt>رقم الصادر</dt><dd dir="ltr">{value(book, 'out_number')}</dd></div><div><dt>تاريخ الصادر</dt><dd dir="ltr">{value(book, 'out_date')}</dd></div></>}
@@ -57,7 +57,7 @@ export function Paper({ book, signatures, reply = false, label }: { book: Record
     {reply && value(book, 'body') && <p className="paper-body">{value(book, 'body')}</p>}
     {margins.length > 0 && <div className="paper-margins">{margins.map(m => <figure key={m.id}><img src={m.image} alt={`هامش ${m.signer_name}`}/><figcaption>هامش {m.signer_name} • {when(m.created_at)}</figcaption></figure>)}</div>}
     {(stamps.length > 0 || signs.length > 0) && <footer className="paper-foot">
-      {stamps.map(s => <div key={s.id} className="stamp" role="img" aria-label={`ختم ${s.signer_name}`}><span>بلدية الموصل</span><strong>{s.signer_name}</strong><span dir="ltr">{reply ? value(book, 'out_number') || value(book, 'reply_number') : value(book, 'in_number')}</span><span dir="ltr">{s.created_at.slice(0, 10)}</span></div>)}
+      {stamps.map(s => <div key={s.id} className="stamp" role="img" aria-label={`ختم ${s.signer_name}`}><span>كهرباء أطراف نينوى</span><strong>{s.signer_name}</strong><span dir="ltr">{reply ? value(book, 'out_number') || value(book, 'reply_number') : value(book, 'in_number')}</span><span dir="ltr">{s.created_at.slice(0, 10)}</span></div>)}
       {signs.map(s => <div key={s.id} className="saved-signature"><img src={s.image} alt={`توقيع ${s.signer_name}`}/><strong>{s.signer_name}</strong><small>{when(s.created_at)}</small></div>)}
     </footer>}
   </article>;

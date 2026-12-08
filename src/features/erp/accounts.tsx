@@ -82,7 +82,7 @@ export function UnitsPanel({ data, root, now = Date.now() }: { data: ERPData; ro
   const subCount = (parent: RecordRow) => departments.filter(d => d.sector_id === parent.id).length;
   const shown = (parent: RecordRow) => opened.includes(parent.id) ? sections(parent) : [];
   const units: Unit[] = root ? sections(root) : [
-    { id: DIRECTOR, name: 'مكتب المدير', type: 'إدارة البلدية', icon: Building2, child: false, removable: false, parent: false, subCount: 0 },
+    { id: DIRECTOR, name: 'مكتب المدير', type: 'إدارة الفرع', icon: Building2, child: false, removable: false, parent: false, subCount: 0 },
     { id: REGISTRY, name: 'الشؤون الإدارية • الوارد والصادر', type: 'قسم في المديرية', icon: Inbox, child: false, removable: false, parent: false, subCount: 0 },
     ...departments.filter(d => !d.sector_id).flatMap(d => [{ id: d.id, name: d.name, type: 'قسم في المديرية', icon: GitBranch, child: false, removable: true, parent: true, subCount: subCount(d) }, ...shown(d)]),
     ...sectors.flatMap(s => [{ id: s.id, name: s.name, type: 'قطاع', icon: Building2, child: false, removable: false, parent: true, subCount: subCount(s) }, ...shown(s)]),
