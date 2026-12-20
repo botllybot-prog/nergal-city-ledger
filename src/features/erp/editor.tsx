@@ -10,10 +10,11 @@ const fields: Record<string, [string,string][]> = {
  book:[['source','الجهة المرسلة'],['priority','الأولوية']],
  vehicle:[['type','نوع الآلية'],['plate','رقم اللوحة'],['driver','اسم السائق'],['status','الحالة'],['sector','القطاع أو القسم']]
 };
-export function RecordEditor({kind,record,sectors,onSaved,allowedSector,directorate=false,unitNames=[]}:{kind:string;record:RecordRow | null;sectors:RecordRow[];onSaved:()=>void;allowedSector?:string;directorate?:boolean;unitNames?:string[]}) {
+export function RecordEditor({kind,record,sectors,onSaved,onDemoSave,allowedSector,directorate=false,unitNames=[]}:{kind:string;record:RecordRow | null;sectors:RecordRow[];onSaved:()=>void;onDemoSave?:(record:RecordRow)=>void;allowedSector?:string;directorate?:boolean;unitNames?:string[]}) {
  const [error,setError]=useState('');const [busy,setBusy]=useState(false);
  return <form className="space-y-4" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');const form=new FormData(e.currentTarget);const payload: Record<string,string | number>={};if(record?.payload && typeof record.payload==='object' && !Array.isArray(record.payload))for(const [k,v] of Object.entries(record.payload))if(typeof v==='string'||typeof v==='number')payload[k]=v;
  for(const [key] of fields[kind] ?? [])payload[key]=String(form.get(key) ?? '');const data={kind,name:String(form.get('name')),payload,sector_id:kind==='employee'||kind==='department' ? allowedSector ?? (String(form.get('sector_id'))||null):null};
+ if(onDemoSave){onDemoSave({...data,id:record?.id ?? crypto.randomUUID(),created_at:record?.created_at ?? new Date().toISOString()});onSaved();setBusy(false);return;}
  const result=record ? await supabase.from('erp_records').update(data).eq('id',record.id) : await supabase.from('erp_records').insert(data).select('id').single();
  if(result.error){setError('لم يُحفظ السجل. تحقق من الصلاحيات والحقول.');setBusy(false);return;}onSaved();setBusy(false);
  }}><label className="field">{kind==='book'?'موضوع الكتاب':'الاسم'}<input name="name" defaultValue={record?.name ?? ''} required/></label>

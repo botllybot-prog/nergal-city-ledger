@@ -118,14 +118,14 @@ export function UnitsPanel({ data, root, now = Date.now() }: { data: ERPData; ro
 }
 
 /** Sidebar list: every directorate department and sector opens on its own page; the director adds and removes departments here. */
-export function SidebarUnits({ data, canManage, onDemo, section, onSection, adminTab, onAdminTab, folderCounts }: { data: ERPData; canManage: boolean; onDemo?: () => void; section?: string; onSection?: (section: string) => void; adminTab?: string; onAdminTab?: (tab: string) => void; folderCounts?: {incoming:number;outgoing:number;archive:number} }) {
+export function SidebarUnits({ data, canManage, onDemo, section, onSection, adminTab, onAdminTab, folderCounts }: { data: ERPData; canManage: boolean; onDemo?: (unit?: RecordRow) => void; section?: string; onSection?: (section: string) => void; adminTab?: string; onAdminTab?: (tab: string) => void; folderCounts?: {incoming:number;outgoing:number;archive:number} }) {
   const { ask, dialogs } = useUnitDialogs();
   const books = data.records.filter(r => r.kind === 'book');
   const departments = data.records.filter(r => r.kind === 'department' && !r.sector_id && value(r, 'parent') !== REGISTRY);
   const administrative = data.records.filter(r => r.kind === 'department' && value(r, 'parent') === REGISTRY);
   const sectors = data.records.filter(r => r.kind === 'sector');
   const item = (unit: RecordRow, icon: ReactNode, removable: boolean) => { const waiting = inboxOf(unit.id, books, data.movements).length; return <li key={unit.id}>
-    {onDemo ? <button className="side-unit-link" onClick={onDemo}>{icon}<span>{unit.name}</span></button> : <Link className="side-unit-link" to="/unit/$unitId" params={{ unitId: unit.id }}>{icon}<span>{unit.name}</span>{waiting > 0 && <b>{waiting}</b>}</Link>}
+    {onDemo ? <button className="side-unit-link" onClick={()=>onDemo(unit)}>{icon}<span>{unit.name}</span></button> : <Link className="side-unit-link" to="/unit/$unitId" params={{ unitId: unit.id }}>{icon}<span>{unit.name}</span>{waiting > 0 && <b>{waiting}</b>}</Link>}
     {removable && <button className="side-unit-remove" aria-label={`حذف ${unit.name}`} onClick={() => onDemo ? onDemo() : ask({ mode: 'remove-unit', unit })}><Trash2/></button>}
   </li>; };
   return <div className="side-units">
@@ -134,10 +134,10 @@ export function SidebarUnits({ data, canManage, onDemo, section, onSection, admi
       <Button variant="ghost" className={`nav-item ${section === 'books' ? 'active' : ''}`} aria-expanded={section === 'books'} onClick={() => onSection('books')}><Inbox/><span>الشؤون الإدارية</span><ChevronLeft/></Button>
       {section === 'books' && <nav className="admin-subnav" aria-label="داخل الشؤون الإدارية">
         {([['incoming', 'الوارد'], ['outgoing', 'الصادر'], ['archive', 'الأرشفة']] as const).map(([tab, label]) => <Button key={tab} variant="ghost" className={adminTab === tab ? 'active' : ''} onClick={() => onAdminTab?.(tab)}><span>{label}</span><b>{folderCounts?.[tab] ?? 0}</b></Button>)}
-        {administrative.map(unit => onDemo ? <Button variant="ghost" key={unit.id} onClick={onDemo}>{unit.name}</Button> : <Button variant="ghost" key={unit.id} asChild><Link to="/unit/$unitId" params={{ unitId: unit.id }}>{unit.name}</Link></Button>)}
+        {administrative.map(unit => onDemo ? <Button variant="ghost" key={unit.id} onClick={()=>onDemo(unit)}>{unit.name}</Button> : <Button variant="ghost" key={unit.id} asChild><Link to="/unit/$unitId" params={{ unitId: unit.id }}>{unit.name}</Link></Button>)}
       </nav>}
     </div>}
-    <ul>{departments.map(d => item(d, <GitBranch/>, canManage || Boolean(onDemo)))}{onSection && <li><Button variant="ghost" className={`side-unit-link ${section === 'fleet' ? 'active' : ''}`} onClick={() => onSection('fleet')}><Truck/><span>قسم الآليات</span></Button></li>}</ul>
+    <ul>{departments.map(d => item(d, <GitBranch/>, canManage))}{onSection && <li><Button variant="ghost" className={`side-unit-link ${section === 'fleet' ? 'active' : ''}`} onClick={() => onSection('fleet')}><Truck/><span>قسم الآليات</span></Button></li>}</ul>
     {departments.length === 0 && <small>لا توجد أقسام بعد</small>}
     <p className="nav-caption">القطاعات</p>
     <ul>{sectors.map(s => item(s, <Building2/>, false))}</ul>

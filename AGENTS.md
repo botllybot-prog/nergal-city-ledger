@@ -38,7 +38,7 @@ use the editor.
 - Director reminders reuse the signed memo save/send/reply flow with the visited unit preselected; this keeps recipient privacy, inbox notifications and replies under existing mailbox authorization.
 - The dashboard's internal-memo action reuses MemoCompose and MemoWorkspace with a single recipient dropdown; signed delivery stays in the existing memo SQL flow.
 - Administrative subunits use ERP department rows with payload.parent set to the registry mailbox sentinel; navigation nests them under administration without changing the registry workflow or introducing a foreign-key sentinel.
-- Keep municipal sections in the authenticated dynamic section route and the home screen as a read-only sample; real records must never be fetched anonymously.
+- Keep real sections in the authenticated dynamic section route; the home sample supports session-only edits through an explicit demo callback that never calls Cloud or bypasses real-record authorization.
 - Store municipal records in typed-kind ERP rows, movement timestamps separately, and signatures as immutable signer-owned rows; this keeps editable records separate from the audit history.
 - Enforce director and sector-manager permissions in database policies, never in client metadata; UI permissions only mirror these restrictions.
 - Use browser geolocation only after explicit opt-in while the page remains open, and save the latest location per signed-in user; a website does not provide background mobile tracking.
