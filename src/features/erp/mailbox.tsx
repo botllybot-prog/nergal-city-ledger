@@ -16,6 +16,8 @@ import { SignatureCanvas } from './signature';
 import { MarginEditor } from './margin-editor';
 import { Paper, PickUnits, splitUnits, boxName, readable, today, when } from './paper';
 import { MemoCompose, MemoWorkspace, type MemoForm } from './memo';
+import { DemoOfficial } from './demo-official';
+import { type DemoAction } from './demo-circulation';
 import { RegistryReferral } from './registry-referral';
 import { ExternalReferral } from './external-referral';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,12 +26,12 @@ export { boxName };
 type Tab = 'inbox' | 'handled' | 'sent' | 'archive' | 'all';
 type SignTarget = { bookId: string; kind: 'signature' | 'margin'; title: string };
 
-export function Mailbox({ data, box, openBook, compose = false }: { data: ERPData; box: string; openBook?: string; compose?: boolean }) {
+export function Mailbox({ data, box, openBook, compose = false, demo }: { data: ERPData; box: string; openBook?: string; compose?: boolean; demo?: { onAction: (action: DemoAction) => string } }) {
   data = cleanUnitDisplayData(data);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const admin = data.roles.some(r => r.role === 'admin');
-  const mine = myBox(admin, data.account);
+  const admin = Boolean(demo) || data.roles.some(r => r.role === 'admin');
+  const mine = demo ? box : myBox(admin, data.account);
   const books = data.records.filter(r => r.kind === 'book');
   const units = data.records.filter(r => r.kind === 'sector' || r.kind === 'department');
   const name = boxName(box, data.records);
@@ -68,7 +70,7 @@ export function Mailbox({ data, box, openBook, compose = false }: { data: ERPDat
     setBell(false);
     setActiveId(book.id);
     const movement = fresh.find(m => m.book_id === book.id);
-    if (movement && mine === box) {
+    if (!demo && movement && mine === box) {
       await supabase.rpc('mark_movement_seen', { _movement: movement.id });
       await refresh();
     }
@@ -88,16 +90,16 @@ export function Mailbox({ data, box, openBook, compose = false }: { data: ERPDat
     <header className="mail-top">
       <div className="mail-brand"><span className="municipal-mark"><Zap strokeWidth={1.4}/><span>الكهرباء</span></span><div><small>{box === REGISTRY ? 'قسم الإدارية' : box === DIRECTOR ? 'إدارة الفرع' : units.find(u => u.id === box)?.kind === 'sector' ? 'صفحة القطاع' : 'صفحة القسم'}</small><h1>{name || 'صفحة غير موجودة'}</h1></div></div>
       <div className="mail-tools">
-        {admin && <label className="mail-switch">الانتقال إلى<select aria-label="الانتقال إلى صفحة قسم أو قطاع" value={box} onChange={e => void navigate({ to: '/unit/$unitId', params: { unitId: e.target.value } })}><option value={DIRECTOR}>مكتب المدير</option><option value={REGISTRY}>الإدارية • الوارد والصادر</option>{units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
+        {admin && <label className="mail-switch">الانتقال إلى<select aria-label="الانتقال إلى صفحة قسم أو قطاع" value={box} onChange={e => void navigate({ to: demo ? '/demo/unit/$unitId' : '/unit/$unitId', params: { unitId: e.target.value } })}><option value={DIRECTOR}>مكتب المدير</option><option value={REGISTRY}>الإدارية • الوارد والصادر</option>{units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}
         <div className="mail-bell"><Button variant="outline" size="icon" aria-label={`إشعارات البريد${fresh.length ? `، ${fresh.length} جديد` : ''}`} aria-expanded={bell} onClick={() => setBell(!bell)}><Bell/>{fresh.length > 0 && <b>{fresh.length}</b>}</Button>
           {bell && <div className="mail-bell-panel"><strong>إشعارات البريد</strong>{fresh.length === 0 && <p>لا يوجد بريد جديد.</p>}{fresh.map(m => { const book = books.find(b => b.id === m.book_id); return book ? <button key={m.id} onClick={() => void open(book)}><span>كتاب محال إليكم: {book.name}</span><small>{when(m.entered_at)}</small></button> : null; })}</div>}
         </div>
-        {admin && <Button variant="outline" asChild><Link to="/$section" params={{ section: 'overview' }}><LayoutDashboard/>لوحة المدير</Link></Button>}
-        <Button variant="ghost" onClick={() => void supabase.auth.signOut().then(() => navigate({ to: '/' }))}><LogOut/>خروج</Button>
+        {admin && <Button variant="outline" asChild><Link to={demo ? "/" : "/$section"} params={{ section: 'overview' }}><LayoutDashboard/>لوحة المدير</Link></Button>}
+        <Button variant="ghost" onClick={() => demo ? void navigate({to:"/"}) : void supabase.auth.signOut().then(() => navigate({ to: '/' }))}><LogOut/>{demo ? 'العودة للوحة' : 'خروج'}</Button>
       </div>
     </header>
-    <main className="mail-main">
-      {!allowed ? <p className="empty-state">{name ? 'هذه الصفحة خاصة بحساب القسم أو القطاع صاحب البريد.' : 'لم يعد هذا القسم موجوداً.'}{mine && <> <Link className="text-primary underline" to="/unit/$unitId" params={{ unitId: mine }}>العودة إلى صفحتي</Link></>}</p> : <>
+    <main className="mail-main">{demo&&<p className="demo-banner">صفحة جهة تجريبية مستقلة • دون حساب • الإحالات والتوقيعات مؤقتة وتُمسح عند تحديث الصفحة</p>}
+      {!allowed ? <p className="empty-state">{name ? 'هذه الصفحة خاصة بحساب القسم أو القطاع صاحب البريد.' : 'لم يعد هذا القسم موجوداً.'}{mine && <> <Link className="text-primary underline" to={demo ? "/demo/unit/$unitId" : "/unit/$unitId"} params={{ unitId: mine }}>العودة إلى صفحتي</Link></>}</p> : <>
         <div className="mail-summary" aria-label="ملخص العمل">
           <div><Inbox/><span>البريد الوارد<small>{stats.waiting} بانتظار الإجراء{fresh.length ? ` • ${fresh.length} جديد` : ''}</small></span><strong>{stats.received}</strong></div>
           <div><Send/><span>الصادر<small>{box === DIRECTOR ? 'كتب أحالها المدير' : box === REGISTRY ? 'كتب صدرت وأُرشفت' : 'كتب جديدة أعدّتها الجهة'}</small></span><strong>{stats.outgoing}</strong></div>
@@ -107,12 +109,12 @@ export function Mailbox({ data, box, openBook, compose = false }: { data: ERPDat
         </div>
         {(stats.slowest || lagging.length > 0) && <div className="mail-delay" role="status"><TriangleAlert/><div><strong>موضع التأخير</strong>
           {stats.slowest && <p>أقدم معاملة معلقة هنا منذ {duration(stats.slowest.minutes)}: <button onClick={() => { const slow = stats.slowest; if (slow) void open(slow.book); }}>{stats.slowest.book.name}</button></p>}
-          {lagging.map(({ section, stats: s }) => <p key={section.id}>{section.name}: {s.waiting} كتاب معلق، أقدمها منذ {s.slowest ? duration(s.slowest.minutes) : ''} • <Link to="/unit/$unitId" params={{ unitId: section.id }}>دخول الشعبة</Link></p>)}
+          {lagging.map(({ section, stats: s }) => <p key={section.id}>{section.name}: {s.waiting} كتاب معلق، أقدمها منذ {s.slowest ? duration(s.slowest.minutes) : ''} • <Link to={demo ? "/demo/unit/$unitId" : "/unit/$unitId"} params={{ unitId: section.id }}>دخول الشعبة</Link></p>)}
         </div></div>}
         <div className="mail-bar">
-          {box === REGISTRY && <div className="mail-buttons">{units.filter(unit => value(unit, 'parent') === REGISTRY).map(unit => <Button key={unit.id} variant="outline" asChild><Link to="/unit/$unitId" params={{ unitId: unit.id }}><Building2/>{unit.name}</Link></Button>)}</div>}
+          {box === REGISTRY && <div className="mail-buttons">{units.filter(unit => value(unit, 'parent') === REGISTRY).map(unit => <Button key={unit.id} variant="outline" asChild><Link to={demo ? "/demo/unit/$unitId" : "/unit/$unitId"} params={{ unitId: unit.id }}><Building2/>{unit.name}</Link></Button>)}</div>}
           <div className="mail-tabs" role="tablist">{tabs.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}<span>{t.items.length}</span></button>)}</div>
-          <div className="mail-buttons">{admin && unitRecord && mine === DIRECTOR && <Button onClick={() => setMemoForm({ reminderTo: unitRecord })}><Bell/>إرسال تذكير</Button>}{mine === box && <Button variant={canRegister ? 'outline' : 'default'} onClick={() => setMemoForm({})}><PenLine/>كتاب أو مذكرة جديدة</Button>}{canRegister && <Button onClick={() => setComposing(true)}><FilePlus2/>تسجيل كتاب وارد</Button>}</div>
+          <div className="mail-buttons">{!demo && admin && unitRecord && mine === DIRECTOR && <Button onClick={() => setMemoForm({ reminderTo: unitRecord })}><Bell/>إرسال تذكير</Button>}{!demo && mine === box && <Button variant={canRegister ? 'outline' : 'default'} onClick={() => setMemoForm({})}><PenLine/>كتاب أو مذكرة جديدة</Button>}{canRegister && <Button onClick={() => setComposing(true)}><FilePlus2/>تسجيل كتاب وارد</Button>}</div>
         </div>
         <ul className="mail-list">{(current?.items ?? []).map(book => { const reply = replyOf(book, books); const waitingAt = data.movements.filter(m => m.book_id === book.id && !m.left_at); const movement = waitingAt.find(m => boxOfMovement(m) === box) ?? waitingAt[0]; return <li key={book.id} className={freshIds.has(book.id) && tab === 'inbox' ? 'is-new' : ''}><button onClick={() => void open(book)} aria-label={`فتح الكتاب ${book.name}`}>
           <span className="mail-number"><FileText/><span dir="ltr">{value(book, 'in_number') || value(book, 'number')}</span></span>
@@ -121,14 +123,19 @@ export function Mailbox({ data, box, openBook, compose = false }: { data: ERPDat
           <span className="mail-time">{tab === 'inbox' && movement ? `منذ ${duration(dwellMinutes(movement.entered_at, null, now))}` : tab === 'handled' ? `استغرقت ${duration(minutesInBox(box, book.id, data.movements, now))}` : movement ? `لدى ${waitingAt.length > 1 ? value(book, 'department') : movement.department}` : value(book, 'date')}</span><ChevronLeft/>
         </button></li>; })}</ul>
         {!(current?.items.length) && <p className="empty-state">{tab === 'inbox' ? 'لا يوجد بريد وارد بانتظار الإجراء.' : 'لا توجد كتب هنا حالياً.'}</p>}
-        {unitRecord && isStore(unitRecord) && <StorePanel unit={unitRecord} canEdit={admin || mine === box} admin={admin}/>}
-        {topUnit && (admin || mine === box) && <UnitsPanel data={data} root={topUnit} now={now}/>}
+        {!demo && unitRecord && isStore(unitRecord) && <StorePanel unit={unitRecord} canEdit={admin || mine === box} admin={admin}/>}
+        {!demo && topUnit && (admin || mine === box) && <UnitsPanel data={data} root={topUnit} now={now}/>}
         {unitRecord && <UnitFleet data={data} unit={unitRecord}/>}
       </>}
     </main>
+    {demo ? <>
+      <Dialog open={Boolean(active)} onOpenChange={o=>{if(!o)setActiveId(null);}}><DialogContent dir="rtl" className="mail-dialog">{active&&<DemoOfficial key={active.id} data={data} book={active} viewingBox={box} onAction={action=>{demo.onAction(action);toast.success('تم حفظ الإجراء في التجربة');}}/>}</DialogContent></Dialog>
+      <Dialog open={composing} onOpenChange={setComposing}><DialogContent dir="rtl" className="mail-dialog">{composing&&<DemoOfficial data={data} book={null} onAction={action=>{const id=demo.onAction(action);setComposing(false);setActiveId(id);}}/>}</DialogContent></Dialog>
+    </> : <>
     <Dialog open={Boolean(active)} onOpenChange={o => { if (!o) setActiveId(null); }}><DialogContent dir="rtl" className="mail-dialog">{active && (isMemo(active) ? <MemoWorkspace key={active.id} book={active} data={data} viewingBox={box} mine={mine} now={now} refresh={refresh} onOpen={setActiveId} {...(reminder?.bookId === active.id ? { reminderTo: reminder.unit } : {})} onCompose={form => { setActiveId(null); setMemoForm(form); }}/> : <Workspace key={active.id} book={active} data={data} admin={admin} mine={mine} now={now} refresh={refresh} onMemo={source => { setActiveId(null); setMemoForm({ linked: source ?? active }); }}/>)}</DialogContent></Dialog>
     <Dialog open={memoForm !== null} onOpenChange={o => { if (!o) setMemoForm(null); }}><DialogContent dir="rtl" className="max-h-[90vh] overflow-auto">{memoForm && <MemoCompose data={data} form={memoForm} onDone={async id => { setReminder(memoForm.reminderTo ? { bookId: id, unit: memoForm.reminderTo } : null); setMemoForm(null); await refresh(); setTab('sent'); setActiveId(id); }}/>}</DialogContent></Dialog>
     <Dialog open={composing} onOpenChange={setComposing}><DialogContent dir="rtl" className="max-h-[90vh] overflow-auto"><DialogTitle className="text-right">تسجيل كتاب وارد</DialogTitle><DialogDescription className="text-right">يأخذ الكتاب رقماً تسلسلياً وتاريخ اليوم، ويمكن تغييرهما يدوياً.</DialogDescription>{composing && <Compose onDone={async id => { setComposing(false); await refresh(); setActiveId(id); }}/>}</DialogContent></Dialog>
+    </>}
   </div>;
 }
 

@@ -8,12 +8,12 @@ import { Paper, PickUnits, splitUnits, today, when } from './paper';
 import { stageLabels, stageSteps, repliesOf, internalForwardUnits } from './mail-rules';
 import { SignatureCanvas } from './signature';
 import { MarginEditor } from './margin-editor';
-import { type DemoAction, demoPending, demoSigned, demoDocument } from './demo-circulation';
+import { type DemoAction, demoPending, demoSigned, demoDocument, demoCanAct } from './demo-circulation';
 
-export function DemoOfficial({ data, book, onAction }: { data: ERPData; book: RecordRow | null; onAction: (action: DemoAction) => void }) {
+export function DemoOfficial({ data, book, onAction, viewingBox }: { data: ERPData; book: RecordRow | null; viewingBox?: string; onAction: (action: DemoAction) => void }) {
   const pending = book ? demoPending(data, book) : [];
   const [chosen, setChosen] = useState('');
-  const unit = pending.some(m => m.unit_id === chosen) ? chosen : pending.find(m => m.unit_id)?.unit_id ?? '';
+  const unit = viewingBox && pending.some(m => m.unit_id === viewingBox) ? viewingBox : pending.some(m => m.unit_id === chosen) ? chosen : pending.find(m => m.unit_id)?.unit_id ?? '';
   const [targets, setTargets] = useState<string[]>([]);
   const [ink, setInk] = useState<'signature' | 'margin' | null>(null);
   const [signer, setSigner] = useState('');
@@ -30,6 +30,7 @@ export function DemoOfficial({ data, book, onAction }: { data: ERPData; book: Re
       <Button type="submit">حفظ المذكرة وفتح التسلسل</Button>
     </form>
   </>;
+  const canAct = !viewingBox || demoCanAct(data, book, viewingBox);
   const stage = value(book, 'stage'); const signed = demoSigned(data, book, unit); const document = demoDocument(data, book, unit);
   const answers = repliesOf(book, data.records);
   const units = internalForwardUnits(data.records.filter(r => r.kind === 'sector' || r.kind === 'department'));
@@ -42,9 +43,9 @@ export function DemoOfficial({ data, book, onAction }: { data: ERPData; book: Re
       <div className="mail-papers"><Paper book={book} reply signatures={data.signatures.filter(s => s.book_id === book.id)} label="المذكرة الرسمية"/>{answers.map(answer => <Paper key={answer.id} book={answer} reply signatures={data.signatures.filter(s => s.book_id === answer.id)} label={`إجابة ${value(answer, 'source')}`}/>)}</div>
       <aside className="mail-side">
         <section className="mail-actions" aria-label="الإجراء المطلوب"><h3>{stageLabels[stage]}</h3>
-          {stage === 'archived' ? <p>اكتمل التسلسل وحُفظت المذكرة والإجابات في أرشيف التجربة. رقم الصادر: {value(book, 'out_number')}</p> : <>
+          {!canAct && stage !== 'archived' ? <p>تم تحويل المذكرة إلى: {value(book, 'department')}. أكمل الإجراء من صفحة الجهة المستلمة.</p> : stage === 'archived' ? <p>اكتمل التسلسل وحُفظت المذكرة والإجابات في أرشيف التجربة. رقم الصادر: {value(book, 'out_number')}</p> : <>
             <p>وقّع على الشاشة قبل التحويل. يمكنك إضافة ملاحظات بخط اليد أو بالطباعة.</p>
-            {stage === 'unit' && <><label className="field">الجهة التي تكتب الإجابة<select value={unit} onChange={e => { setChosen(e.target.value); setInk(null); }}>{pending.map(m => <option key={m.id} value={m.unit_id ?? ''}>{m.department}</option>)}</select></label>
+            {stage === 'unit' && <><label className="field">الجهة التي تكتب الإجابة<select value={unit} disabled={Boolean(viewingBox)} onChange={e => { setChosen(e.target.value); setInk(null); }}>{pending.map(m => <option key={m.id} value={m.unit_id ?? ''}>{m.department}</option>)}</select></label>
               <form key={unit} className="mail-form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); act({ type: 'reply', bookId: book.id, unit, body: String(f.get('body') ?? ''), number: String(f.get('number') ?? ''), date: String(f.get('date') ?? '') }); }}>
                 <label className="field">نص الإجابة<textarea name="body" rows={4} required maxLength={4000} defaultValue={document ? value(document, 'body') : ''} disabled={signed}/></label>
                 <label className="field">رقم الإجابة<input name="number" required maxLength={30} defaultValue={document ? value(document, 'reply_number') : ''} disabled={signed}/></label>

@@ -1,5 +1,5 @@
 import { type ERPData, type RecordRow, type Movement, value } from './model';
-import { stageLabels, internalForwardUnits, repliesOf } from './mail-rules';
+import { stageLabels, internalForwardUnits, repliesOf, boxesOfBook } from './mail-rules';
 
 /** Session-only simulation. No Cloud client, credentials, or real-record writes. */
 export function startDemoCirculation(data: ERPData): ERPData {
@@ -15,6 +15,9 @@ function movement(bookId: string, stage: string, unit: string | null, id: string
 }
 export function demoPending(data: ERPData, book: RecordRow) {
   return data.movements.filter(m => m.book_id === book.id && m.station === value(book, 'stage') && !m.left_at);
+}
+export function demoCanAct(data: ERPData, book: RecordRow, box: string) {
+  return boxesOfBook(book, data.movements).includes(box);
 }
 export function demoSigningKey(data: ERPData, book: RecordRow, unit: string) {
   return `demo:${demoPending(data, book).find(m => value(book, 'stage') !== 'unit' || m.unit_id === unit)?.id ?? 'closed'}`;

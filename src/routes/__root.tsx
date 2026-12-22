@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { supabase } from '@/integrations/supabase/client';
 import { Toaster } from 'sonner';
+import { DemoERPProvider } from '@/features/erp/demo-context';
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -136,7 +137,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <DemoERPProvider><Outlet /></DemoERPProvider>
       <Toaster richColors position="bottom-left" dir="rtl" />
     </QueryClientProvider>
   );
