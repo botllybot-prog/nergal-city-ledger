@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it("keeps demo and account mailboxes on separate routes for every branch unit", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    for (const unit of ['registry', 'director', 'd1', 'd2', 'd3', 'd4', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8']) {
+      expect(router.matchRoutes(`/demo/unit/${unit}`).at(-1)?.routeId).toBe('/demo/unit/$unitId');
+      expect(router.matchRoutes(`/unit/${unit}`).at(-1)?.routeId).toBe('/_authenticated/unit/$unitId');
+    }
+  });
 });
